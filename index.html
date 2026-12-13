@@ -1,0 +1,182 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laporan Private Jet v2</title><script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" async></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F8FAFC;color:#334155;font:15px Inter,system-ui,sans-serif}
+header{background:#0F172A;color:#fff;padding:14px 16px;position:sticky;top:0}
+nav{display:flex;gap:6px;overflow:auto;margin-top:8px}main{max-width:960px;margin:auto;padding:16px}
+button,input,select,textarea{font:inherit;min-height:44px;border-radius:8px;border:1px solid #CBD5E1;padding:8px 12px}
+button{background:#2563EB;color:#fff;border:0;cursor:pointer;white-space:nowrap}button.s{background:#1E293B}button.d{background:#DC2626}button:disabled{opacity:.5}
+input,select,textarea{width:100%;margin:4px 0;background:#fff}
+.c{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:14px;margin-bottom:12px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.bar{height:10px;background:#2563EB;border-radius:5px}#t{position:fixed;bottom:16px;left:16px;right:16px;background:#0F172A;color:#fff;padding:12px;border-radius:8px;display:none}
+header b{display:inline-block}.c{box-shadow:0 1px 3px #0f172a0d}h2{margin:6px 0 0;color:#0F172A}
+nav button.s{background:transparent;color:#CBD5E1}
+@media(min-width:900px){
+header{position:fixed;inset:0 auto 0 0;width:230px;background:#233144;padding:20px 14px;overflow:auto}
+nav{flex-direction:column;margin-top:20px}nav button{text-align:left}
+#who{display:block;font-size:13px;color:#CBD5E1;margin-top:6px}
+main{max-width:1100px;margin:0 0 0 230px;padding:24px}#t{left:254px}}
+.r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.r details{flex-basis:100%}
+.bd{background:#DBE1FF;color:#003EA8;border-radius:99px;padding:2px 10px;font-size:12px}
+@media(min-width:900px){.r{display:grid;grid-template-columns:110px 80px 1fr 170px}.r details{grid-column:1/-1}.r>button{justify-self:start}}
+.g>.c{margin:0}.g{margin-bottom:12px}@media(max-width:600px){.g{grid-template-columns:1fr 1fr}header{padding:10px 12px}main{padding:12px}}
+</style></head><body>
+<header><b>KPPBC TMP A Jakarta</b> · Laporan Private Jet <span id="who"></span><nav id="nav"></nav></header>
+<main id="m">Memuat…</main><div id="t"></div>
+<script>
+const API=window.API_URL;
+const $=s=>document.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+let dari='',sampai='',shift='',grafik=[],U,D=JSON.parse(sessionStorage.d||'null'),info,idToken,page='dash',tab='barang',cari='',hal=0;
+const toast=s=>{$('#t').textContent=s;$('#t').style.display='block';setTimeout(()=>$('#t').style.display='none',3500)};
+async function api(action,payload){
+  const r=await(await fetch(API,{method:'POST',body:JSON.stringify({action,payload,token:D?.token})})).json();
+  if(!r.ok){if(r.code==='AUTH')keluar();throw Error(r.message)}return r.data}
+function set(d){D=d;sessionStorage.d=JSON.stringify(d)}
+function keluar(){sessionStorage.clear();D=U=null;login()}
+async function login(){
+  $('#nav').innerHTML=$('#who').textContent='';
+  $('#m').innerHTML='Memuat…';
+  info=info||(await(await fetch(API)).json()).data;
+  $('#m').innerHTML=info.info.map(i=>`<div class="c"><h3>${esc(i.judul)}</h3><p style="white-space:pre-line">${esc(i.isi)}</p></div>`).join('')+'<div id="gb"></div>';
+  const go=()=>{if(!window.google)return setTimeout(go,200);
+    google.accounts.id.initialize({client_id:info.clientId,callback:async r=>{try{idToken=r.credential;const d=await api('masuk',{idToken});d.daftar?registrasi(d.email):(set(d),draw())}catch(e){toast(e.message)}}});
+    google.accounts.id.renderButton($('#gb'),{size:'large',text:'signin_with'})};go()}
+function registrasi(email){
+  $('#m').innerHTML=`<form class="c"><h3>Registrasi</h3><input name="nama" placeholder="Nama Lengkap" required><input name="nip" placeholder="NIP (18 digit)" pattern="\\d{18}" inputmode="numeric" required><input value="${esc(email)}" disabled><button>Daftar</button></form>`;
+  $('form').onsubmit=e=>{e.preventDefault();kirim(e.target,'daftar',{idToken,...Object.fromEntries(new FormData(e.target))})}}
+async function kirim(el,a,p){
+  const b=el.querySelector('button:not([type=button])')||el;b.disabled=true;
+  try{set(await api(a,p));page='dash';draw();toast('Berhasil')}catch(e){toast(e.message);b.disabled=false}}
+function draw(){
+  $('#who').textContent='— '+D.user.nama;
+  const menu=[['dash','Dashboard'],...(D.user.role>=5?[['barang','Input Barang'],['imei','Input IMEI']]:[]),...(D.user.role>=6?[['user','Pengguna'],['unduh','Unduh'],['info','Pengumuman']]:[]),...(D.user.role===7?[['log','Log']]:[]),['out','Keluar']];
+  $('#nav').innerHTML=menu.map(([k,v])=>`<button class="${k===page?'':'s'}" data-p="${k}">${v}</button>`).join('');
+  $$('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p==='out')return keluar();page=b.dataset.p;draw()});
+  page==='dash'?dash():page==='user'?pengguna():page==='unduh'?halUnduh():page==='info'?halInfo():page==='log'?halLog():form(page)}
+const periode=()=>D.laporan.filter(x=>(!dari||x.TGL_LAPORAN>=dari)&&(!sampai||x.TGL_LAPORAN<=sampai)&&(!shift||x.SHIFT===shift));
+function dash(){
+  const L=periode(),sum=(k,a=L)=>a.reduce((t,x)=>t+Number(x[k]||0),0);
+  $('#m').innerHTML=`<div class="g"><label>Dari<input type="date" id="dari" value="${dari}"></label><label>Sampai<input type="date" id="sampai" value="${sampai}"></label><label>Shift<select id="sf"><option value="">Semua</option>${['Shift I','Shift II'].map(v=>`<option ${v===shift?'selected':''}>${v}</option>`).join('')}</select></label></div>
+  <div class="g">${[['Total laporan',L.length],['Pesawat',sum('JML_PESAWAT')],['Penumpang',sum('JML_PENUMPANG')],['Pembayaran',rp(sum('TOTAL_PEMBAYARAN'))],['Laporan IMEI',L.filter(x=>x.jenis==='imei').length]].map(([a,b])=>`<div class="c">${a}<h2>${b}</h2></div>`).join('')}</div>
+  <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">${['Pesawat dan penumpang','PDRI dan BM','Komposisi pembayaran','Laporan per shift','Laporan IMEI per bulan'].map((t,i)=>`<div class="c" style="min-width:0"><b>${t}</b><div style="height:220px;position:relative"><canvas id="g${i}" role="img" aria-label="${t}"></canvas></div></div>`).join('')}</div>
+  <button data-t="barang">Barang</button> <button data-t="imei">IMEI</button><input id="q" placeholder="Cari nama, tanggal, shift" value="${esc(cari)}"><div id="list"></div>`;
+  [['dari',v=>dari=v],['sampai',v=>sampai=v],['sf',v=>shift=v]].forEach(([id,f])=>$('#'+id).onchange=e=>{f(e.target.value);hal=0;dash()});
+  $$('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;hal=0;list()});
+  $('#q').oninput=e=>{cari=e.target.value;hal=0;list()};list();gambar(L)}
+function gambar(L){
+  grafik.forEach(g=>g.destroy());grafik=[];
+  if(!window.Chart)return setTimeout(()=>page==='dash'&&gambar(periode()),300);
+  const bln=[...new Set(L.map(x=>x.TGL_LAPORAN.slice(0,7)))].sort(),per=f=>bln.map(b=>L.filter(x=>x.TGL_LAPORAN.startsWith(b)).reduce((t,x)=>t+f(x),0));
+  const pajak=k=>x=>x.jenis==='imei'?Number(x['JML_'+k.toUpperCase()]||0):JSON.parse(x.RINCIAN_PEMBAYARAN||'[]').reduce((t,r)=>t+Number(r[k]||0),0);
+  const set_=(label,data,c)=>({label,data,backgroundColor:c,borderColor:c});
+  const total=j=>L.filter(x=>x.jenis===j).reduce((t,x)=>t+Number(x.TOTAL_PEMBAYARAN||0),0);
+  const buat=(i,type,labels,datasets,scales)=>grafik.push(new Chart($('#g'+i),{type,data:{labels,datasets},options:{maintainAspectRatio:false,animation:false,scales}}));
+  buat(0,'line',bln,[set_('Pesawat',per(x=>Number(x.JML_PESAWAT||0)),'#0F172A'),set_('Penumpang',per(x=>Number(x.JML_PENUMPANG||0)),'#2563EB')]);
+  buat(1,'bar',bln,[set_('PDRI',per(pajak('pdri')),'#0F172A'),set_('BM',per(pajak('bm')),'#2563EB')],{x:{stacked:true},y:{stacked:true}});
+  buat(2,'doughnut',['Barang','IMEI'],[{data:[total('barang'),total('imei')],backgroundColor:['#0F172A','#2563EB']}]);
+  buat(3,'bar',['Shift I','Shift II'],[set_('Laporan',['Shift I','Shift II'].map(s=>L.filter(x=>x.SHIFT===s).length),'#2563EB')]);
+  buat(4,'line',bln,[set_('IMEI',per(x=>x.jenis==='imei'?1:0),'#2563EB')])}
+function list(){
+  $$('[data-t]').forEach(b=>b.className=b.dataset.t===tab?'':'s');
+  const a=periode().filter(x=>x.jenis===tab&&[x.NAMA_PEGAWAI,x.TGL_LAPORAN,x.SHIFT].join(' ').toLowerCase().includes(cari.toLowerCase()));
+  $('#list').innerHTML=a.slice(hal*20,hal*20+20).map(x=>`<div class="c r"><b>${esc(x.TGL_LAPORAN)}</b><span class="bd">${esc(x.SHIFT)}</span><span>${esc(x.NAMA_PEGAWAI)}</span><strong>${rp(x.TOTAL_PEMBAYARAN)}</strong><details><summary>Detail</summary>${esc(tab==='imei'?JSON.parse(x.DATA_PENUMPANG||'[]').map(p=>p.nama+': '+p.paspor+' | '+p.handphone).join('; '):`Pesawat ${x.JML_PESAWAT}, crew ${x.JML_CREW}, penumpang ${x.JML_PENUMPANG}. `+JSON.parse(x.RINCIAN_PEMBAYARAN||'[]').map(r=>`${r.nama_barang} (BM ${r.bm}, PDRI ${r.pdri})`).join('; '))}<br>${esc(x.CATATAN)}<br>${String(x.DOKUMEN_URL||'').split(',').filter(Boolean).map((_,i)=>`<button class="s" data-f="${esc(x.ID_LAPORAN)}" data-i="${i}">Berkas ${i+1}</button> `).join('')}</details>${x.bisaHapus?`<button data-e="${esc(x.ID_LAPORAN)}">Edit</button> <button class="d" data-h="${esc(x.ID_LAPORAN)}">Hapus</button>`:''}</div>`).join('')||'<p>Belum ada data.</p>';
+  if(a.length>(hal+1)*20||hal){$('#list').insertAdjacentHTML('beforeend','<button id="pv">‹</button> <button id="nx">›</button>');$('#pv').disabled=!hal;$('#nx').disabled=a.length<=(hal+1)*20;$('#pv').onclick=()=>{hal--;list()};$('#nx').onclick=()=>{hal++;list()}}
+  $$('[data-f]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{simpanFile(await api('berkas',{id:b.dataset.f,jenis:tab,i:+b.dataset.i}))}catch(e){toast(e.message)}b.disabled=false});
+  $$('[data-e]').forEach(b=>b.onclick=()=>{page='edit';form(tab,D.laporan.find(x=>x.jenis===tab&&x.ID_LAPORAN===b.dataset.e))});
+  $$('[data-h]').forEach(b=>b.onclick=()=>{if(b.dataset.ok)return kirim(b,'hapus',{id:b.dataset.h,jenis:tab});b.dataset.ok=1;b.textContent='Yakin hapus?'})}
+const inp=(n,p,t='text',v='')=>`<input name="${n}" placeholder="${p}" aria-label="${p}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0"':''}>`;
+const item=(x={})=>`<div class="c row">${inp('nama_barang','Nama barang','text',x.nama_barang)}${inp('bm','Nominal BM','number',x.bm)}${inp('pdri','Nominal PDRI','number',x.pdri)}<button type="button" class="d" data-x>Hapus baris</button></div>`;
+const bayar=(x={})=>`<div class="c pay">${inp('nama','Nama penumpang bayar','text',x.nama)}${inp('identitas','Paspor/e-KTP','text',x.identitas)}<button type="button" class="d" data-x>Hapus baris</button></div>`;
+const banyak=(n,p,a=[''])=>a.map(v=>inp(n,p,'text',v)).join('');
+const pax=(x={})=>`<div class="c pax">${inp('nama','Nama penumpang','text',x.nama)}<div>${banyak('paspor','Nomor paspor',x.paspor)}</div><button type="button" class="s" data-more="paspor">+ Paspor</button><div>${banyak('handphone','Merek/tipe HP',x.handphone)}</div><button type="button" class="s" data-more="handphone">+ Handphone</button> <button type="button" class="d" data-x>Hapus penumpang</button></div>`;
+function form(j,r){
+  const im=j==='imei',arr=(k,f)=>{const a=JSON.parse(r?.[k]||'[]');return a.length?a.map(f).join(''):f()};
+  $('#m').innerHTML=`<form class="c"><h3>${r?'Edit ':''}Laporan ${im?'IMEI':'Barang Penumpang'}</h3><select name="shift" required><option value="">Pilih shift</option><option value="Shift I">Shift I (07.30–17.00)</option><option value="Shift II">Shift II (17.00–07.30)</option></select>
+  ${im?`<div id="A">${arr('DATA_PENUMPANG',pax)}</div><button type="button" data-add="A">+ Penumpang</button><div class="g">${inp('pdri','Jumlah PDRI','number')}${inp('bm','Jumlah BM','number')}</div>`
+  :`<div class="g">${inp('pesawat','Jumlah pesawat','number')}${inp('crew','Jumlah crew','number')}${inp('jml','Jumlah penumpang','number')}</div><div id="R">${arr('RINCIAN_PEMBAYARAN',item)}</div><button type="button" data-add="R">+ Barang</button><div id="B">${arr('PENUMPANG_BAYAR',bayar)}</div><button type="button" data-add="B">+ Penumpang bayar</button>`}
+  <h3 id="tot">Total: Rp 0</h3><textarea name="catatan" placeholder="Catatan"></textarea><label>Dokumen PDF/JPG (maks. 5 berkas)<input type="file" name="berkas" multiple accept=".pdf,.jpg,.jpeg"></label><button>Simpan</button></form>`;
+  const f=$('form'),v=(e,n)=>e.querySelector(`[name=${n}]`).value,all=(e,n)=>$$(`[name=${n}]`,e).map(i=>i.value);
+  if(r)Object.entries({shift:'SHIFT',catatan:'CATATAN',...(im?{pdri:'JML_PDRI',bm:'JML_BM'}:{pesawat:'JML_PESAWAT',crew:'JML_CREW',jml:'JML_PENUMPANG'})}).forEach(([n,k])=>f.querySelector(`[name=${n}]`).value=r[k]);
+  f.oninput=()=>$('#tot').textContent='Total: '+rp($$('[name=bm],[name=pdri]',f).reduce((a,i)=>a+Number(i.value),0));
+  f.onclick=e=>{const{add,more,x}=e.target.dataset;
+    if(x!==undefined){e.target.parentElement.remove();f.oninput()}
+    if(add)$('#'+add).insertAdjacentHTML('beforeend',{A:pax,R:item,B:bayar}[add]());
+    if(more)e.target.previousElementSibling.insertAdjacentHTML('beforeend',inp(more,more==='paspor'?'Nomor paspor':'Merek/tipe HP'))};
+  f.onsubmit=e=>{e.preventDefault();const p={id:r?.ID_LAPORAN,jenis:j,shift:v(f,'shift'),catatan:v(f,'catatan')};
+    if(im)Object.assign(p,{pdri:v(f,'pdri'),bm:v(f,'bm'),penumpang:$$('.pax',f).map(x=>({nama:v(x,'nama'),paspor:all(x,'paspor'),handphone:all(x,'handphone')}))});
+    else Object.assign(p,{pesawat:v(f,'pesawat'),crew:v(f,'crew'),jml:v(f,'jml'),rincian:$$('.row',f).map(x=>({nama_barang:v(x,'nama_barang'),bm:v(x,'bm'),pdri:v(x,'pdri')})),bayar:$$('.pay',f).map(x=>({nama:v(x,'nama'),identitas:v(x,'identitas')}))});
+    simpanLaporan(f,p,String(r?.DOKUMEN_URL||'').split(',').filter(Boolean).length)};
+  f.oninput()}
+const base64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function siapkan(file){
+  let b=file;
+  if(/^image\/jpe?g$/.test(file.type)){
+    const img=await createImageBitmap(file),s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.75))}
+  else if(file.type!=='application/pdf')throw Error(file.name+': hanya PDF/JPG.');
+  if(b.size>5*1024*1024)throw Error(file.name+': lebih dari 5 MB.');
+  return{nama:file.name,data:await base64(b)}}
+async function simpanLaporan(f,p,ada){
+  const files=[...f.querySelector('[name=berkas]').files],b=f.querySelector('button:not([type=button])');
+  if(ada+files.length>5)return toast('Maksimal 5 berkas per laporan.');
+  b.disabled=true;
+  try{
+    const siap=await Promise.all(files.map(siapkan)),d=await api('simpan',p);set(d);
+    let gagal=0;
+    for(const[i,s]of siap.entries()){b.textContent=`Mengunggah ${i+1}/${siap.length}…`;try{set(await api('unggah',{id:d.idBaru,jenis:p.jenis,...s}))}catch(e){gagal++}}
+    page='dash';draw();toast(gagal?`Laporan tersimpan, ${gagal} berkas gagal. Unggah ulang lewat Edit.`:'Berhasil')
+  }catch(e){toast(e.message);b.disabled=false}}
+function simpanFile(x){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(x.data),c=>c.charCodeAt(0))],{type:x.mime}));
+  a.download=x.nama;document.body.append(a);a.click();a.remove()}
+function halUnduh(){
+  $('#m').innerHTML=`<form class="c"><h3>Unduh Laporan per Periode</h3><label>Dari<input type="date" name="dari" required></label><label>Sampai<input type="date" name="sampai" required></label><select name="format" aria-label="Format"><option value="xlsx">Excel (.xlsx)</option><option value="pdf">PDF</option></select><button>Unduh</button></form>`;
+  $('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+    try{simpanFile(await api('unduh',Object.fromEntries(new FormData(e.target))))}catch(x){toast(x.message)}b.disabled=false}}
+const kelolaInfo=a=>{
+  $('#m').innerHTML=[{id:'',judul:'',isi:'',urutan:a.length+1,aktif:'true'},...a].map(x=>`<form class="c" data-id="${esc(x.id)}"><b>${x.id?'Ubah':'Tambah'} pengumuman</b>${inp('judul','Judul','text',x.judul)}<textarea name="isi" rows="4" placeholder="Isi" aria-label="Isi">${esc(x.isi)}</textarea><div class="g">${inp('urutan','Urutan','number',x.urutan)}<select name="aktif" aria-label="Status">${opsi([['true','Aktif'],['false','Nonaktif']],x.aktif)}</select></div><button>Simpan</button></form>`).join('');
+  $$('#m form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
+    try{const d=await api('pengumumanSimpan',{id:f.dataset.id,...Object.fromEntries(new FormData(f))});info=null;toast('Berhasil');if(page==='info')kelolaInfo(d)}catch(x){toast(x.message);b.disabled=false}})};
+function halInfo(){$('#m').innerHTML='Memuat…';api('pengumuman').then(a=>page==='info'&&kelolaInfo(a)).catch(e=>toast(e.message))}
+function halLog(){
+  $('#m').innerHTML=`<form class="c"><div class="g">${inp('cari','Cari email atau aktivitas')}<label>Dari<input type="date" name="dari"></label><label>Sampai<input type="date" name="sampai"></label></div><button>Tampilkan</button></form><div id="lg">Memuat…</div>`;
+  const f=$('#m form');
+  const muat=async h=>{try{
+    const d=await api('logs',{...Object.fromEntries(new FormData(f)),hal:h});
+    if(page!=='log')return;
+    $('#lg').innerHTML=`<p>${d.total} catatan · halaman ${d.hal+1}</p>`+d.baris.map(([w,e,a,t])=>`<div class="c"><b>${esc(a)}</b> · ${esc(new Date(w).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))}<br>${esc(e)}<br><small>${esc(t)}</small></div>`).join('')+'<button id="pv">‹</button> <button id="nx">›</button>';
+    $('#pv').disabled=!d.hal;$('#nx').disabled=(d.hal+1)*50>=d.total;$('#pv').onclick=()=>muat(d.hal-1);$('#nx').onclick=()=>muat(d.hal+1)
+  }catch(e){toast(e.message)}};
+  f.onsubmit=e=>{e.preventDefault();muat(0)};muat(0)}
+async function petaUI(data){
+  try{
+    const a=data||await api('pemetaan'),el=$('#peta');if(!el||!a.length)return;
+    el.innerHTML='<h3>Pemetaan pelapor lama</h3>'+a.map(m=>`<form class="c" data-n="${esc(m.nama)}"><b>${esc(m.nama)}</b><select name="email" aria-label="Akun" required><option value="">Pilih akun</option>${opsi(U.map(u=>[esc(u.email),esc(u.nama+' ('+u.email+')')]),m.email)}</select><button>Tautkan</button></form>`).join('');
+    $$('form',el).forEach(f=>f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
+      try{const d=await api('pemetaanSimpan',{nama:f.dataset.n,email:f.email.value});set(await api('boot'));toast('Tertaut');petaUI(d)}catch(x){toast(x.message);b.disabled=false}})
+  }catch(e){toast(e.message)}}
+const ROLE=['','User Baru','Tamu','Kepala Seksi','Kepala Kantor','Petugas','Staff Impor','Superuser'];
+const opsi=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
+const pilih=(role,status)=>`<select name="role" aria-label="Role">${opsi(ROLE.map((t,k)=>[k,t]).slice(1,D.user.role),role)}</select><select name="status" aria-label="Status">${opsi([['Aktif','Aktif'],['Nonaktif','Nonaktif']],status)}</select>`;
+function pengguna(){
+  if(U)daftarUser();else $('#m').innerHTML='Memuat…';
+  const lama=JSON.stringify(U);
+  api('users').then(u=>{U=u;if(page==='user'&&JSON.stringify(u)!==lama)daftarUser()}).catch(e=>toast(e.message))}
+function daftarUser(){
+  $('#m').innerHTML=`<form class="c" data-id=""><b>Tambah pengguna</b><div class="g">${inp('nama','Nama Lengkap')}${inp('nip','NIP (18 digit)')}${inp('email','Alamat Gmail','email')}${pilih(5,'Aktif')}</div><button>Tambah</button></form>`+
+  U.map(u=>`<form class="c" data-id="${esc(u.id)}"><b>${esc(u.nama)}</b> · ${ROLE[u.role]} · ${esc(u.status)}<br>${esc(u.email)} · NIP ${esc(u.nip)}${u.bisa?`<div class="g">${pilih(u.role,u.status)}</div><button>Simpan</button> <button type="button" class="d">Hapus</button>`:''}</form>`).join('');
+  $('#m').insertAdjacentHTML('beforeend','<div id="peta"></div>');petaUI();
+  $$('#m > form').forEach(f=>{
+    const jalan=async(b,a,p)=>{b.disabled=true;try{U=await api(a,p);if(page==='user')daftarUser();toast('Berhasil')}catch(e){toast(e.message);b.disabled=false}};
+    f.onsubmit=e=>{e.preventDefault();jalan(f.querySelector('button'),'userSimpan',{id:f.dataset.id,...Object.fromEntries(new FormData(f))})};
+    const h=f.querySelector('.d');if(h)h.onclick=()=>{if(h.dataset.ok)return jalan(h,'userHapus',{id:f.dataset.id});h.dataset.ok=1;h.textContent='Yakin hapus?'}})}
+// tampil dari cache dulu, segarkan di latar tanpa mengganggu form
+if(D){draw();api('boot').then(d=>{set(d);if(page==='dash')draw()}).catch(e=>toast(e.message))}else login().catch(()=>toast('Gagal memuat. Periksa URL API.'));
+</script></body></html>
