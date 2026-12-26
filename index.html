@@ -54,10 +54,10 @@ async function kirim(el,a,p){
   try{set(await api(a,p));page='dash';draw();toast('Berhasil')}catch(e){toast(e.message);b.disabled=false}}
 function draw(){
   $('#who').textContent='— '+D.user.nama;
-  const menu=[['dash','Dashboard'],['aturan','Peraturan'],...(D.user.role>=5?[['barang','Input Barang'],['imei','Input IMEI']]:[]),...(D.user.role>=6?[['user','Pengguna'],['unduh','Unduh'],['info','Pengumuman']]:[]),...(D.user.role===7?[['log','Log']]:[]),['out','Keluar']];
+  const menu=[['dash','Dashboard'],['aturan','Peraturan'],['bandara','Penerbangan'],...(D.user.role>=5?[['barang','Input Barang'],['imei','Input IMEI']]:[]),...(D.user.role>=6?[['user','Pengguna'],['unduh','Unduh'],['info','Pengumuman']]:[]),...(D.user.role===7?[['log','Log']]:[]),['out','Keluar']];
   $('#nav').innerHTML=menu.map(([k,v])=>`<button class="${k===page?'':'s'}" data-p="${k}">${v}</button>`).join('');
   $$('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p==='out')return keluar();page=b.dataset.p;draw()});
-  page==='dash'?dash():page==='user'?pengguna():page==='unduh'?halUnduh():page==='info'?halInfo():page==='aturan'?halAturan():page==='log'?halLog():form(page)}
+  page==='dash'?dash():page==='user'?pengguna():page==='unduh'?halUnduh():page==='info'?halInfo():page==='aturan'?halAturan():page==='bandara'?halBandara():page==='log'?halLog():form(page)}
 const periode=()=>D.laporan.filter(x=>(!dari||x.TGL_LAPORAN>=dari)&&(!sampai||x.TGL_LAPORAN<=sampai)&&(!shift||x.SHIFT===shift));
 function dash(){
   const L=periode(),sum=(k,a=L)=>a.reduce((t,x)=>t+Number(x[k]||0),0);
@@ -181,6 +181,18 @@ function formAturan(x={}){
   const f=$('#af form'),kirimA=async(b,a,p)=>{b.disabled=true;try{A=await api(a,p);toast('Berhasil');tampilAturan()}catch(e){toast(e.message);b.disabled=false}};
   f.onsubmit=e=>{e.preventDefault();kirimA(f.querySelector('button'),'peraturanSimpan',{id:x.id||'',...Object.fromEntries(new FormData(f))})};
   const h=f.querySelector('[data-hp]');if(h)h.onclick=()=>{if(h.dataset.ok)return kirimA(h,'peraturanHapus',{id:x.id});h.dataset.ok=1;h.textContent='Yakin hapus?'}}
+let PB,pf='',pt='';
+const wib=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
+function halBandara(){if(PB)tampilBandara();else $('#m').innerHTML='Memuat…';muatBandara()}
+function muatBandara(){return api('penerbangan',{tanggal:pt}).then(d=>{const l=JSON.stringify(PB);PB=d;if(page==='bandara'&&JSON.stringify(d)!==l)tampilBandara()}).catch(e=>toast(e.message))}
+function tampilBandara(){
+  const a=PB.data.map(x=>({st:x[1],mk:x[2],iata:x[3],icao:x[4],reg:x[5],tipe:x[6],asal:x[7],t:x[11]||x[10]||x[9]})).filter(x=>pf!=='nt'||!x.mk||!x.iata).sort((p,q)=>String(p.t).localeCompare(String(q.t)));
+  $('#m').innerHTML=`<p>Jadwal kedatangan Halim Perdanakusuma (WIHH). Data terakhir diperbarui ${PB.waktu?wib(PB.waktu)+' WIB':'belum pernah'}.${D.user.role===7?` Permintaan bulan ini ${PB.terpakai}/${PB.batas}.`:''}${PB.pesan?`<br><b>${esc(PB.pesan)}</b>`:''}</p><div class="g"><input type="date" id="pt" aria-label="Tanggal" value="${esc(PB.tanggal)}"><select id="pf" aria-label="Filter">${opsi([['','Semua penerbangan'],['nt','Tanpa maskapai atau nomor IATA (diduga non-terjadwal)']],pf)}</select>${D.user.role===7?'<button id="pb">Perbarui jadwal</button>':''}</div><p>${a.length} dari ${PB.data.length} penerbangan pada ${esc(PB.tanggal)}</p>`+
+  (a.map(x=>`<div class="c r"><b>${esc(x.reg||x.icao||x.iata||'-')}</b><span class="bd">${esc(x.st||'-')}</span><span>${esc(x.asal||'-')}<br><small>${esc([x.mk,x.tipe,x.iata].filter(Boolean).join(' · '))}</small></span><strong>${wib(x.t)} WIB</strong></div>`).join('')||'<p>Belum ada jadwal tersimpan untuk tanggal ini.</p>');
+  $('#pf').onchange=e=>{pf=e.target.value;tampilBandara()};
+  $('#pt').onchange=e=>{pt=e.target.value;muatBandara()};
+  const b=$('#pb');if(b)b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yakin? Memakai 1 permintaan';return}
+    b.disabled=true;try{PB=await api('penerbanganPerbarui',{tanggal:pt});tampilBandara()}catch(e){toast(e.message);b.disabled=false}}}
 const ROLE=['','User Baru','Tamu','Kepala Seksi','Kepala Kantor','Petugas','Staff Impor','Superuser'];
 const opsi=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
 const pilih=(role,status)=>`<select name="role" aria-label="Role">${opsi(ROLE.map((t,k)=>[k,t]).slice(1,D.user.role),role)}</select><select name="status" aria-label="Status">${opsi([['Aktif','Aktif'],['Nonaktif','Nonaktif']],status)}</select>`;
