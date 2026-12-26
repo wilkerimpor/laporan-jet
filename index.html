@@ -167,7 +167,7 @@ const JN=['PMK','Peraturan Menteri lain','Perdirjen','Surat Edaran','Instruksi',
 function halAturan(){
   if(A)tampilAturan();else $('#m').innerHTML='Memuat…';
   const l=JSON.stringify(A);
-  api('peraturan').then(a=>{A=a;if(page==='aturan'&&JSON.stringify(a)!==l)tampilAturan()}).catch(e=>toast(e.message))}
+  api('peraturan').then(a=>{A=a;if(page==='aturan'&&JSON.stringify(a)!==l)tampilAturan()}).catch(e=>{toast(e.message);if(!A&&page==='aturan')$('#m').innerHTML=`<div class="c"><b>Tidak bisa memuat peraturan.</b><br>${esc(e.message)}</div>`})}
 function tampilAturan(){
   $('#m').innerHTML=`<p>Ringkasan hanya sebagai bantuan. Rujuk dokumen resmi (JDIH Kemenkeu atau situs DJBC).</p><div class="g"><input id="ka" placeholder="Cari nomor, judul, isi" aria-label="Cari" value="${esc(kt)}"><select id="kf" aria-label="Topik"><option value="">Semua topik</option>${opsi(dua(TP),kj)}</select></div><div id="ar"></div>${D.user.role>=6?'<div id="af"></div>':''}`;
   $('#ka').oninput=e=>{kt=e.target.value;daftarAturan()};$('#kf').onchange=e=>{kj=e.target.value;daftarAturan()};
@@ -184,7 +184,7 @@ function formAturan(x={}){
 let PB,pf='',pt='';
 const wib=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
 function halBandara(){if(PB)tampilBandara();else $('#m').innerHTML='Memuat…';muatBandara()}
-function muatBandara(){return api('penerbangan',{tanggal:pt}).then(d=>{const l=JSON.stringify(PB);PB=d;if(page==='bandara'&&JSON.stringify(d)!==l)tampilBandara()}).catch(e=>toast(e.message))}
+function muatBandara(){return api('penerbangan',{tanggal:pt}).then(d=>{const l=JSON.stringify(PB);PB=d;if(page==='bandara'&&JSON.stringify(d)!==l)tampilBandara()}).catch(e=>{toast(e.message);if(!PB&&page==='bandara')$('#m').innerHTML=`<div class="c"><b>Tidak bisa memuat jadwal.</b><br>${esc(e.message)}</div>`})}
 function tampilBandara(){
   const a=PB.data.map(x=>({st:x[1],mk:x[2],iata:x[3],icao:x[4],reg:x[5],tipe:x[6],asal:x[7],t:x[11]||x[10]||x[9]})).filter(x=>pf!=='nt'||!x.mk||!x.iata).sort((p,q)=>String(p.t).localeCompare(String(q.t)));
   $('#m').innerHTML=`<p>Jadwal kedatangan Halim Perdanakusuma (WIHH). Data terakhir diperbarui ${PB.waktu?wib(PB.waktu)+' WIB':'belum pernah'}.${D.user.role===7?` Permintaan bulan ini ${PB.terpakai}/${PB.batas}.`:''}${PB.pesan?`<br><b>${esc(PB.pesan)}</b>`:''}</p><div class="g"><input type="date" id="pt" aria-label="Tanggal" value="${esc(PB.tanggal)}"><select id="pf" aria-label="Filter">${opsi([['','Semua penerbangan'],['nt','Tanpa maskapai atau nomor IATA (diduga non-terjadwal)']],pf)}</select>${D.user.role===7?'<button id="pb">Perbarui jadwal</button>':''}</div><p>${a.length} dari ${PB.data.length} penerbangan pada ${esc(PB.tanggal)}</p>`+
