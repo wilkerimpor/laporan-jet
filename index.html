@@ -513,9 +513,9 @@ const muatJadwal=per=>api('jadwal',{periode:per}).then(d=>JR[per]=d);
 const akhirBulan=per=>new Date(Date.UTC(+per.slice(0,4),+per.slice(5),0)).getUTCDate();
 const tglPiket=(x,s)=>{if(s!==2||x.SUMBER==='MIGRASI')return x.TGL_LAPORAN;const w=new Date(new Date(x.CREATED_AT).getTime()+7*36e5);return isNaN(w)?x.TGL_LAPORAN:w.getUTCHours()*60+w.getUTCMinutes()<450?geser(x.TGL_LAPORAN,-1):x.TGL_LAPORAN};
 const warna=k=>/^PJ/.test(k)||k==='TPS/PJ1'?'#DBEAFE':k==='I'?'#FEF3C7':/^(CT|LP|DK)$/.test(k)?'#FEE2E2':k==='WFH'?'#DCFCE7':k?'#F1F5F9':'';
-function tabelJadwal(J,n){
+function tabelJadwal(J,n,ed){
   const L=Array.from({length:n},(_,i)=>i+1);
-  return `<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;position:sticky;left:0;background:#fff">Petugas</th>${L.map(d=>`<th>${d}</th>`).join('')}</tr>${J.baris.map(b=>`<tr><td style="white-space:nowrap;position:sticky;left:0;background:#fff;padding:2px 6px"><b>${esc(b.role)}</b> ${esc(b.nama)}</td>${L.map(d=>{const k=b.kode[d]||'';return `<td title="${esc(KET[k]||'')}" style="text-align:center;padding:2px 4px;border:1px solid #E2E8F0;background:${warna(k)}">${esc(k)}</td>`}).join('')}</tr>`).join('')}</table></div>`}
+  return `<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;position:sticky;left:0;background:#fff">Petugas</th>${L.map(d=>`<th>${d}</th>`).join('')}</tr>${J.baris.map(b=>`<tr><td style="white-space:nowrap;position:sticky;left:0;background:#fff;padding:2px 6px"><b>${esc(b.role)}</b> ${esc(b.nama)}</td>${L.map(d=>{const k=b.kode[d]||'';return `<td title="${esc(KET[k]||'')}"${ed?` data-n="${esc(b.nama)}" data-d="${d}"`:''} style="text-align:center;padding:2px 4px;border:1px solid #E2E8F0;background:${warna(k)}${ed?';cursor:pointer':''}">${esc(k)}</td>`}).join('')}</tr>`).join('')}</table></div>`}
 const pilihBulan=()=>`<label>Bulan<input type="month" id="bl" value="${bl}"></label>`;
 function halAbsen(){
   if(!/^\d{4}-\d\d$/.test(bl))bl=sekarang().toISOString().slice(0,7);
@@ -538,7 +538,19 @@ function tampilAbsen(){
     <div class="c"><b>Rekap petugas</b><p>${Object.entries(rec).map(([n,r])=>`${esc(n)}: ${r.l}/${r.w} lapor${r.w>r.l?` <span class="kos">(belum ${r.w-r.l})</span>`:''}`).join('<br>')||'Belum ada tugas pada periode ini.'}</p></div>
     <p><small>Tugas lapor: petugas PJ1, PJ1/I, dan TPS/PJ1 untuk Shift I; PJ2 untuk Shift II. Laporan nihil dihitung sebagai laporan. Hari ini belum dihitung. Laporan Shift II sebelum 07.30 dihitung untuk hari sebelumnya.</small></p>`}
   $('#m').innerHTML=pilihBulan()+isi;$('#bl').onchange=e=>{if(e.target.value){bl=e.target.value;halAbsen()}}}
+let edit=false,pend=[];
+function terapkanPend(J){const c=JSON.parse(JSON.stringify(J));pend.forEach(p=>{const b=c.baris.find(x=>x.nama===p.nama);if(b){if(p.kode)b.kode[p.tgl]=p.kode;else delete b.kode[p.tgl]}});return c}
+function bukaEd(nama,d){
+  const asli=JR[bl].baris.find(x=>x.nama===nama).kode[d]||'',cur=terapkanPend(JR[bl]).baris.find(x=>x.nama===nama).kode[d]||'';
+  $('#edp').innerHTML=`<div class="c"><b>${esc(nama)}</b> · ${hariId(`${bl}-${pad2(d)}`)}<div class="g"><select id="kd" aria-label="Kode">${opsi([['','(kosong, tidak bertugas)'],...Object.keys(KET).map(k=>[k,k+' — '+KET[k]])],cur)}</select><button id="ap">Terapkan</button></div></div>`;
+  $('#ap').onclick=()=>{pend=pend.filter(p=>!(p.nama===nama&&p.tgl===d));const baru=$('#kd').value;if(baru!==asli)pend.push({nama,tgl:d,kode:baru});tampilJadwal()}}
+function tampilPend(){
+  if(!pend.length)return;
+  $('#pend').innerHTML=`<div class="c"><b>Perubahan belum disimpan (${pend.length})</b>${pend.map(p=>`<div>${esc(p.nama)}, tanggal ${p.tgl}: ${esc(JR[bl].baris.find(x=>x.nama===p.nama).kode[p.tgl]||'kosong')} → <b>${esc(p.kode||'kosong')}</b></div>`).join('')}<button id="sp">Simpan perubahan</button> <button id="bp" class="s">Batalkan semua</button></div>`;
+  $('#bp').onclick=()=>{pend=[];tampilJadwal()};
+  $('#sp').onclick=async e=>{e.target.disabled=true;try{JR[bl]=await api('jadwalUbah',{periode:bl,perubahan:pend});pend=[];toast('Jadwal diperbarui');tampilJadwal()}catch(x){toast(x.message);e.target.disabled=false}}}
 function halJadwal(){
+  edit=false;pend=[];
   if(!/^\d{4}-\d\d$/.test(bl))bl=sekarang().toISOString().slice(0,7);
   if(JR[bl])tampilJadwal();else $('#m').innerHTML='Memuat…';
   muatJadwal(bl).then(()=>{if(page==='jadwal'&&!$('#pdf'))tampilJadwal()}).catch(e=>toast(e.message))}
@@ -548,10 +560,12 @@ async function bacaPdf(file){
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
   return parsePiket((await(await pdf.getPage(1)).getTextContent()).items)}
 function tampilJadwal(){
-  const J=JR[bl];
-  $('#m').innerHTML=pilihBulan()+`<div class="c"><b>Jadwal piket ${esc(bl)}</b>${J.baris.length?tabelJadwal(J,akhirBulan(bl))+'<p><small>'+Object.entries(KET).map(([k,v])=>`<b>${esc(k)}</b> ${v}`).join(' · ')+'</small></p>':'<p>Belum diunggah.</p>'}</div>`+
+  const J0=JR[bl],J=edit?terapkanPend(J0):J0;
+  $('#m').innerHTML=pilihBulan()+`<div class="c"><b>Jadwal piket ${esc(bl)}</b> ${D.user.role>=6&&J0.baris.length?`<button id="ub" class="s">${edit?'Selesai mengubah':'Ubah jadwal'}</button>`:''}${edit?'<p><small>Klik sel yang ingin diubah, pilih kode, lalu Terapkan. Kumpulkan beberapa perubahan (misalnya tukar petugas) sebelum disimpan.</small></p>':''}${J.baris.length?tabelJadwal(J,akhirBulan(bl),edit)+'<p><small>'+Object.entries(KET).map(([k,v])=>`<b>${esc(k)}</b> ${v}`).join(' · ')+'</small></p>':'<p>Belum diunggah.</p>'}</div>${edit?'<div id="edp"></div><div id="pend"></div>':''}`+
   (D.user.role>=6?`<div class="c"><b>Unggah jadwal piket (PDF)</b><p>Mengunggah periode yang sudah ada menggantikan jadwal lama, dan menu Tugas Lapor langsung mengikuti jadwal baru.</p><input type="file" id="pdf" accept="application/pdf"><div id="pv"></div></div>`:'');
   $('#bl').onchange=e=>{if(e.target.value){bl=e.target.value;halJadwal()}};
+  const ub=$('#ub');if(ub)ub.onclick=()=>{edit=!edit;pend=[];tampilJadwal()};
+  if(edit){$$('td[data-n]').forEach(td=>td.onclick=()=>bukaEd(td.dataset.n,+td.dataset.d));tampilPend()}
   const f=$('#pdf');if(f)f.onchange=async()=>{$('#pv').textContent='Membaca PDF…';
     try{tampilPv(await bacaPdf(f.files[0]),false,f)}catch(e){galatPv(e.message,f)}}}
 const aiTombol=()=>'<p><button id="ai" class="s">Baca dengan AI</button><br><small>Gunakan bila hasil di atas tidak sesuai atau PDF berupa pindaian. Halaman PDF dikirim sebagai gambar ke penyedia AI yang aktif (Gemini, Groq, OpenRouter, atau Mistral) melalui server aplikasi, dan hasilnya tetap perlu Anda periksa.</small></p>';
