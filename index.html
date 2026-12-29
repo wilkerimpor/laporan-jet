@@ -25,9 +25,285 @@ main{max-width:1100px;margin:0 0 0 230px;padding:24px}#t{left:254px}}
 .g>.c{margin:0}.g{margin-bottom:12px}@media(max-width:600px){.g{grid-template-columns:1fr 1fr}header{padding:10px 12px}main{padding:12px}}
 .ab{display:grid;gap:4px 12px;grid-template-columns:1fr}.kos{color:#B91C1C;font-weight:600}.bk{background:#FEE2E2;color:#991B1B}
 @media(min-width:900px){.ab{grid-template-columns:270px 1fr 1fr}}
+.nh>.g,.nh>#R,.nh>#B,.nh>[data-add]{display:none}
 </style></head><body>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" async></script>
 <header><b>KPPBC TMP A Jakarta</b> · Laporan Private Jet <span id="who"></span><nav id="nav"></nav></header>
 <main id="m">Memuat…</main><div id="t"></div>
+<script>
+/* =====================================================================
+   ai-setup.js — Modul Setup API AI (skill: setup-ai-api)
+   Komponen mandiri (tanpa pustaka): daftar penyedia AI berurutan prioritas, kunci API (disimpan
+   di Script Properties lewat server), saklar aktif, uji koneksi, dan PILIH MODEL lewat dropdown:
+   rekomendasi + daftar langsung dari API penyedia (cari, tanda 📷 gambar / gratis, ketik manual).
+   Pakai: AiSetup.pasang(elemen, { api, toast, konfirmasi, panel, ikon, simpanKunci, saatBerubah })
+   ===================================================================== */
+(function (global) {
+  'use strict';
+
+  const GAYA = `
+.ais{--ais-card:var(--card,#FFFDF6);--ais-sub:var(--subtle,#F7F5EE);--ais-ink:var(--ink,#1F1F1F);--ais-mut:var(--ink-2,#6B6B6B);--ais-line:var(--line,#EDEDED);
+ --ais-acc:var(--yellow,#FFD84D);--ais-acc-soft:var(--yellow-soft,#FFF7D6);--ais-ok:var(--ok,#4CAF7A);--ais-ok-ink:var(--ok-ink,#276738);--ais-ok-soft:var(--ok-soft,#EBF7EE);
+ --ais-bad-ink:var(--bad-ink,#C53030);--ais-bad-soft:var(--bad-soft,#FDE8E8);--ais-warn-ink:var(--warn-ink,#997000);--ais-warn-soft:var(--warn-soft,#FFF7D6);
+ --ais-blue-ink:var(--blue-ink,#1A56DB);--ais-blue-soft:var(--blue-soft,#E8F0FE);--ais-r:var(--r-card,24px);--ais-sh:var(--sh1,0 8px 24px -4px rgba(31,31,31,.05));
+ color:var(--ais-ink);font:inherit;display:grid;gap:14px}
+.ais *{box-sizing:border-box;min-width:0}
+.ais-info{display:flex;gap:12px;padding:14px 16px;border-radius:18px;background:var(--ais-blue-soft);color:var(--ais-blue-ink);font-size:13px;line-height:1.5}
+.ais-info b{display:block;margin-bottom:2px}.ais-info p{margin:0}
+.ais-card{background:var(--ais-card);border:1px solid var(--ais-line);border-radius:var(--ais-r);box-shadow:var(--ais-sh);padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(220px,280px);gap:14px;align-items:start}
+.ais-card.mati{opacity:.72}
+.ais-urut{display:grid;gap:6px}
+.ais-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--ais-line);background:#fff;color:var(--ais-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.ais-btn:hover{border-color:var(--ais-ink)}.ais-btn:disabled{opacity:.4;cursor:not-allowed}
+.ais-btn.gelap{background:var(--ais-ink);border-color:var(--ais-ink);color:#fff}.ais-btn.bahaya{color:var(--ais-bad-ink);border-color:var(--ais-bad-soft);background:var(--ais-bad-soft)}
+.ais-btn.ikon{width:38px;padding:0}.ais-btn.kecil{height:32px;padding:0 11px;font-size:12px}.ais-btn.ikon.kecil{width:32px}
+.ais-baris{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ais-nama{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.ais-chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--ais-sub);color:var(--ais-mut);white-space:nowrap}
+.ais-chip.gelap{background:var(--ais-ink);color:#fff}.ais-chip.ok{background:var(--ais-ok-soft);color:var(--ais-ok-ink)}.ais-chip.bad{background:var(--ais-bad-soft);color:var(--ais-bad-ink)}.ais-chip.warn{background:var(--ais-warn-soft);color:var(--ais-warn-ink)}
+.ais-model{margin-top:10px;display:grid;gap:6px}
+.ais-label{font-size:12px;font-weight:600;color:var(--ais-mut)}
+.ais-pilih{display:flex;gap:8px;align-items:center}
+.ais-select,.ais-input{width:100%;height:42px;border-radius:14px;border:1px solid var(--ais-line);background:#fff;color:var(--ais-ink);font:inherit;font-size:13.5px;padding:0 12px;outline:none}
+.ais-select{appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B6B6B' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.ais-select:focus,.ais-input:focus{border-color:var(--ais-ink);box-shadow:0 0 0 3px var(--ais-acc-soft)}
+.ais-input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.ais-ket{font-size:12px;color:var(--ais-mut);line-height:1.45}.ais-ket.ok{color:var(--ais-ok-ink)}.ais-ket.bad{color:var(--ais-bad-ink)}
+.ais-stat{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--ais-mut)}.ais-stat b{color:var(--ais-ink)}
+.ais-err{font-size:12px;color:var(--ais-bad-ink);margin-top:4px;overflow-wrap:anywhere}
+.ais-sisi{display:grid;gap:8px}
+.ais-tautan{font-size:12px;color:var(--ais-blue-ink);text-decoration:none;font-weight:600}.ais-tautan:hover{text-decoration:underline}
+.ais-switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}.ais-switch input{opacity:0;width:0;height:0}
+.ais-switch span{position:absolute;inset:0;background:var(--track,#E8E6DF);border-radius:99px;transition:.2s;cursor:pointer}
+.ais-switch span:before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.ais-switch input:checked+span{background:var(--ais-ok)}.ais-switch input:checked+span:before{transform:translateX(20px)}
+.ais-grow{flex:1}.ais-kaki{display:flex;justify-content:flex-end}
+.ais-form{display:grid;gap:12px}.ais-field{display:grid;gap:6px}
+.ais-lapis{position:fixed;inset:0;background:rgba(31,31,31,.32);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999}
+.ais-modal{background:var(--ais-card);border-radius:24px;box-shadow:0 20px 48px -8px rgba(31,31,31,.25);width:min(520px,100%);max-height:90vh;overflow:auto;padding:20px;display:grid;gap:14px}
+.ais-modal h3{margin:0;font-size:18px}.ais-modal .ais-aksi{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ais-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ais-ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:13px;z-index:10000;max-width:min(560px,92vw)}
+@media (max-width:820px){.ais-card{grid-template-columns:auto minmax(0,1fr)}.ais-sisi{grid-column:1/-1}}
+@media (max-width:480px){.ais-card{grid-template-columns:minmax(0,1fr)}.ais-urut{display:flex;order:-1}.ais-urut::after{content:'Prioritas';align-self:center;font-size:12px;color:var(--ais-mut)}}
+`;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const IKON = { naik: '↑', turun: '↓', uji: '⚡', ubah: '✎', hapus: '🗑', tambah: '+', muat: '↻', tautan: '↗', info: 'ℹ' };
+  const jam = iso => { try { return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+
+  function pasangCss() {
+    if (document.getElementById('ais-css')) return;
+    const s = document.createElement('style'); s.id = 'ais-css'; s.textContent = GAYA; document.head.appendChild(s);
+  }
+  /* ---------- dialog bawaan (dipakai bila aplikasi tidak memberi versinya sendiri) ---------- */
+  function toastBawaan(m) {
+    const t = document.createElement('div'); t.className = 'ais-toast'; t.textContent = m; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+  function panelBawaan({ judul, isi, kaki }) {
+    const lapis = document.createElement('div'); lapis.className = 'ais-lapis ais';
+    lapis.innerHTML = `<div class="ais-modal" role="dialog" aria-modal="true"><div class="ais-baris"><h3 class="ais-grow">${esc(judul)}</h3><button class="ais-btn ikon kecil" data-x aria-label="Tutup">✕</button></div><div data-isi>${isi}</div><div class="ais-aksi">${kaki || ''}</div></div>`;
+    document.body.appendChild(lapis);
+    const tutup = () => lapis.remove();
+    lapis.addEventListener('click', e => { if (e.target === lapis || e.target.closest('[data-x]')) tutup(); });
+    return { el: lapis, tutup };
+  }
+  function konfirmasiBawaan(html, op) {
+    return new Promise(res => {
+      const p = panelBawaan({ judul: (op && op.judul) || 'Konfirmasi', isi: `<div style="font-size:14px;line-height:1.5">${html}</div>`,
+        kaki: `<button class="ais-btn" data-t>Batal</button><button class="ais-btn ${op && op.bahaya ? 'bahaya' : 'gelap'}" data-y>${esc((op && op.ok) || 'Ya')}</button>` });
+      p.el.querySelector('[data-t]').onclick = () => { p.tutup(); res(false); };
+      p.el.querySelector('[data-y]').onclick = () => { p.tutup(); res(true); };
+    });
+  }
+
+  function pasang(el, opsi) {
+    pasangCss();
+    const o = Object.assign({ toast: toastBawaan, konfirmasi: konfirmasiBawaan, panel: panelBawaan, ikon: n => IKON[n] || '', saatBerubah: () => { } }, opsi || {});
+    if (!o.api) throw new Error('AiSetup: opsi.api wajib diisi.');
+    if (!o.simpanKunci) o.simpanKunci = (id, nilai) => o.api('ai.kunci', { id, nilai });
+    const hasil = (r, okPesan) => { o.toast(r && r.success ? (r.message || okPesan || 'Tersimpan.') : ((r && r.message) || 'Gagal.'), r && r.success ? 'ok' : 'bad'); return !!(r && r.success); };
+    const sibuk = async (btn, fn) => { const h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '…'; try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = h; } };
+    let list = [], kat = { preset: {}, urutan: [], kebutuhan: 'gambar' }; const MODEL = {}, CARI = {};
+    el.classList.add('ais');
+
+    async function muat() {
+      el.innerHTML = '<div class="ais-ket">Memuat penyedia AI…</div>';
+      const [a, b] = await Promise.all([o.api('ai.list', {}, { fresh: true }), o.api('ai.katalog', {})]);
+      if (!a.success) { el.innerHTML = `<div class="ais-err">${esc(a.message)}</div>`; return; }
+      list = a.data; if (b.success) kat = b.data;
+      gambar();
+      list.forEach(p => { if (!MODEL[p.id] && (p.punyaKunci || p.preset === 'openrouter')) muatModel(p, false); });
+    }
+    const p_ = id => list.find(x => x.id === id);
+    const rek = p => ((kat.preset[p.preset] || {}).model || []);
+    const tanda = x => (x.gambar === true ? (x.tebak ? ' · 📷?' : ' · 📷') : x.gambar === false ? ' · teks saja' : '') + (x.gratis ? ' · gratis' : '') + (x.usang ? ' · usang' : '');
+    const label = x => x.id + (x.ket ? ' — ' + x.ket : x.nama ? ' — ' + x.nama : '') + tanda(x);
+    const opt = (x, cur, nonaktif) => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''} ${nonaktif && x.id !== cur ? 'disabled' : ''}>${esc(label(x))}</option>`;
+
+    function opsiModel(p) {
+      const m = MODEL[p.id] || {}, r = rek(p), ids = new Set(r.map(x => x.id)), butuhGambar = kat.kebutuhan === 'gambar';
+      const q = (CARI[p.id] || '').toLowerCase(), cocok = x => !q || (x.id + ' ' + (x.nama || '')).toLowerCase().indexOf(q) > -1 || x.id === p.model;
+      const semua = (m.langsung || []).filter(x => !ids.has(x.id)).filter(cocok);
+      let h = '';
+      if (!r.concat(m.langsung || []).some(x => x.id === p.model)) h += `<optgroup label="Dipakai sekarang"><option value="${esc(p.model)}" selected>${esc(p.model)}</option></optgroup>`;
+      if (r.length) h += `<optgroup label="Rekomendasi">${r.map(x => opt(x, p.model, butuhGambar && x.gambar === false)).join('')}</optgroup>`;
+      if (butuhGambar) {
+        const g = semua.filter(x => x.gambar === true), t = semua.filter(x => x.gambar == null), n = semua.filter(x => x.gambar === false);
+        if (g.length) h += `<optgroup label="Bisa membaca gambar · ${g.length} model">${g.map(x => opt(x, p.model)).join('')}</optgroup>`;
+        if (t.length) h += `<optgroup label="Belum pasti bisa membaca gambar · ${t.length}">${t.map(x => opt(x, p.model)).join('')}</optgroup>`;
+        if (n.length) h += `<optgroup label="Teks saja — tidak cocok untuk aplikasi ini · ${n.length}">${n.map(x => opt(x, p.model, true)).join('')}</optgroup>`;
+      } else if (semua.length) h += `<optgroup label="Semua model dari ${esc(p.penyedia)} · ${semua.length}">${semua.map(x => opt(x, p.model)).join('')}</optgroup>`;
+      return h + '<optgroup label="Lainnya"><option value="__lain__">✎ Ketik ID model lain…</option></optgroup>';
+    }
+    function ketModel(p) {
+      const m = MODEL[p.id] || {};
+      if (m.status) return `<span class="${m.status.k}">${esc(m.status.t)}</span>`;
+      if (m.memuat) return 'Memuat daftar model dari ' + esc(p.penyedia) + '…';
+      if (m.galat) return `<span class="bad">${esc(m.galat)}</span> · menampilkan rekomendasi.`;
+      if (m.langsung) return `${m.langsung.length} model dari ${esc(p.penyedia)} · diperbarui ${esc(jam(m.diambil))}. Tekan ${o.ikon('muat')} untuk memuat ulang.`;
+      return p.punyaKunci || p.preset === 'openrouter' ? 'Rekomendasi ditampilkan. Tekan ' + o.ikon('muat') + ' untuk memuat semua model penyedia.' : 'Simpan kunci API untuk memuat semua model penyedia. Rekomendasi tetap bisa dipilih.';
+    }
+    function kartu(p, i) {
+      const m = MODEL[p.id] || {};
+      return `<div class="ais-card ${p.aktif ? '' : 'mati'}" data-kartu="${esc(p.id)}">
+        <div class="ais-urut"><button class="ais-btn ikon kecil" data-naik="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Naikkan prioritas">${o.ikon('naik')}</button><button class="ais-btn ikon kecil" data-turun="${i}" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Turunkan prioritas">${o.ikon('turun')}</button></div>
+        <div>
+          <div class="ais-baris"><span class="ais-chip gelap">#${i + 1}</span><span class="ais-nama">${esc(p.penyedia)}</span>${p.dingin ? '<span class="ais-chip warn">jeda kuota</span>' : ''}${p.punyaKunci ? '<span class="ais-chip ok">kunci tersimpan</span>' : '<span class="ais-chip bad">kunci belum diisi</span>'}${p.aktif ? '' : '<span class="ais-chip">nonaktif</span>'}</div>
+          <div class="ais-model"><label class="ais-label" for="aisM-${esc(p.id)}">Model AI · ${esc(p.jenis === 'gemini' ? 'Gemini API' : 'OpenAI-compatible')}</label>
+            ${(m.langsung || []).length > 25 ? `<input class="ais-input" data-cari="${esc(p.id)}" placeholder="Cari model (mis. vision, free, flash)…" value="${esc(CARI[p.id] || '')}" style="height:36px">` : ''}
+            <div class="ais-pilih"><select class="ais-select" id="aisM-${esc(p.id)}" data-model="${esc(p.id)}">${opsiModel(p)}</select><button class="ais-btn ikon" data-muat="${esc(p.id)}" title="Muat ulang daftar model dari penyedia" aria-label="Muat ulang daftar model">${o.ikon('muat')}</button></div>
+            <div class="ais-baris" data-lain="${esc(p.id)}" hidden><input class="ais-input mono ais-grow" placeholder="ID model persis, mis. ${esc((rek(p)[0] || { id: 'nama-model' }).id)}" style="height:38px"><button class="ais-btn kecil gelap" data-pakai="${esc(p.id)}">Pakai</button></div>
+            <div class="ais-ket" data-ket="${esc(p.id)}">${ketModel(p)}</div></div>
+          <div class="ais-stat"><span>Hari ini: <b>${p.hariIni || 0}</b></span><span>Berhasil: ${p.berhasil || 0}</span><span>Gagal: ${p.gagal || 0}</span><span>Rata-rata: ${p.rataMs ? (p.rataMs / 1000).toFixed(1) + ' dtk' : '-'}</span></div>
+          ${p.errTerakhir ? `<div class="ais-err">${esc(p.errTerakhir)}</div>` : ''}${p.batas ? `<div class="ais-ket" style="margin-top:4px">${esc(p.batas)}</div>` : ''}
+        </div>
+        <div class="ais-sisi">
+          <div class="ais-baris" style="flex-wrap:nowrap"><input class="ais-input" type="password" data-kunci="${esc(p.id)}" placeholder="${p.punyaKunci ? esc(p.kunci) + ' (isi untuk ganti)' : 'Tempel kunci API'}" autocomplete="off" style="height:40px"><button class="ais-btn kecil gelap" data-simpankunci="${esc(p.id)}">Simpan</button></div>
+          ${p.kunciUrl ? `<a class="ais-tautan" href="${esc(p.kunciUrl)}" target="_blank" rel="noopener">Dapatkan kunci API ${esc(p.penyedia)} ${o.ikon('tautan')}</a>` : ''}
+          <div class="ais-baris"><span class="ais-ket ais-grow">Aktif</span><label class="ais-switch"><input type="checkbox" data-aktif="${esc(p.id)}" ${p.aktif ? 'checked' : ''}><span></span></label><button class="ais-btn kecil" data-uji="${esc(p.id)}">${o.ikon('uji')} Uji</button><button class="ais-btn ikon kecil" data-ubah="${esc(p.id)}" aria-label="Ubah penyedia">${o.ikon('ubah')}</button></div>
+        </div></div>`;
+    }
+    function gambar() {
+      el.innerHTML = `<div class="ais-info"><span>${o.ikon('info')}</span><div><b>Failover otomatis antarpenyedia</b><p>Sistem mencoba penyedia aktif sesuai urutan. Bila gagal, timeout, atau kuota habis (jeda 10 menit), pindah ke berikutnya. Pilih model tiap penyedia dari daftar; tanda 📷 = bisa membaca gambar${kat.kebutuhan === 'gambar' ? ' (wajib untuk aplikasi ini)' : ''}. Kunci API disimpan di Script Properties dan hanya tampil tersamar. Cek kebijakan data & batas paket gratis tiap penyedia sebelum dipakai sungguhan.</p></div></div>
+        <div style="display:grid;gap:12px">${list.map(kartu).join('')}</div>
+        <div class="ais-kaki"><button class="ais-btn" data-tambah>${o.ikon('tambah')} Tambah penyedia</button></div>`;
+    }
+    function gambarKartu(id) {
+      const i = list.findIndex(x => x.id === id), lama = el.querySelector(`[data-kartu="${CSS.escape(id)}"]`);
+      if (i < 0 || !lama) return; const fokusCari = document.activeElement && document.activeElement.matches('[data-cari]');
+      const t = document.createElement('div'); t.innerHTML = kartu(list[i], i); lama.replaceWith(t.firstElementChild);
+      if (fokusCari) { const c = el.querySelector(`[data-cari="${CSS.escape(id)}"]`); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }
+    }
+    function setKet(id, t, k) { (MODEL[id] = MODEL[id] || {}).status = t ? { t, k: k || '' } : null; const e = el.querySelector(`[data-ket="${CSS.escape(id)}"]`); if (e) e.innerHTML = ketModel(p_(id)); }
+
+    async function muatModel(p, segar) {
+      MODEL[p.id] = Object.assign(MODEL[p.id] || {}, { memuat: true, status: null }); gambarKartu(p.id);
+      const r = await o.api('ai.model', { id: p.id, muat: true, segar: !!segar });
+      const m = MODEL[p.id]; m.memuat = false;
+      if (r.success) { m.langsung = r.data.langsung || m.langsung || null; m.diambil = r.data.diambil || m.diambil; m.galat = r.data.galat || ''; }
+      else m.galat = r.message;
+      gambarKartu(p.id);
+      if (segar && r.success && !m.galat) o.toast((m.langsung || []).length + ' model dimuat dari ' + p.penyedia + '.', 'ok');
+    }
+    async function gantiModel(p, model) {
+      const lama = p.model; setKet(p.id, 'Menyimpan ' + model + '…');
+      const r = await o.api('ai.simpan', { id: p.id, hanyaModel: true, model });
+      if (!r.success) { setKet(p.id, ''); o.toast(r.message || 'Gagal menyimpan model.', 'bad'); gambarKartu(p.id); return; }
+      p.model = model; gambarKartu(p.id); o.saatBerubah();
+      if (!p.punyaKunci) { setKet(p.id, 'Model disimpan: ' + model + '. Isi kunci API lalu tekan Uji.', 'ok'); return; }
+      setKet(p.id, 'Model disimpan. Menguji ' + model + '…');
+      const u = await o.api('ai.uji', { id: p.id });
+      setKet(p.id, u.success ? '✓ ' + u.message : '✗ ' + u.message + (lama !== model ? ' Model sebelumnya: ' + lama + '.' : ''), u.success ? 'ok' : 'bad');
+    }
+    const cariInfo = (p, id) => rek(p).concat((MODEL[p.id] || {}).langsung || []).find(x => x.id === id);
+
+    el.onclick = async e => {
+      const n = e.target.closest('[data-naik]'), t = e.target.closest('[data-turun]');
+      if (n || t) {
+        const i = +(n || t).dataset[n ? 'naik' : 'turun'], j = n ? i - 1 : i + 1; [list[i], list[j]] = [list[j], list[i]]; gambar();
+        hasil(await o.api('ai.simpan', { urutanIds: list.map(x => x.id) })); o.saatBerubah(); return;
+      }
+      const sk = e.target.closest('[data-simpankunci]');
+      if (sk) {
+        const id = sk.dataset.simpankunci, inp = el.querySelector(`[data-kunci="${CSS.escape(id)}"]`), v = inp.value.trim();
+        if (!v) { o.toast('Tempel kunci API dulu.', 'warn'); inp.focus(); return; }
+        const r = await sibuk(sk, () => o.simpanKunci(id, v)); inp.value = '';
+        if (hasil(r, 'Kunci API tersimpan.')) { const p = p_(id); p.punyaKunci = true; p.kunci = (r.data && (r.data.samar || r.data.tersamar)) || '••••'; gambarKartu(id); muatModel(p, true); o.saatBerubah(); }
+        return;
+      }
+      const mu = e.target.closest('[data-muat]'); if (mu) { const p = p_(mu.dataset.muat); if (!p.punyaKunci && p.preset !== 'openrouter') { o.toast('Simpan kunci API ' + p.penyedia + ' dulu.', 'warn'); return; } muatModel(p, true); return; }
+      const pk = e.target.closest('[data-pakai]');
+      if (pk) { const id = pk.dataset.pakai, v = el.querySelector(`[data-lain="${CSS.escape(id)}"] input`).value.trim(); if (!v) return; gantiModel(p_(id), v); return; }
+      const u = e.target.closest('[data-uji]');
+      if (u) { const id = u.dataset.uji, r = await sibuk(u, () => o.api('ai.uji', { id })); setKet(id, (r.success ? '✓ ' : '✗ ') + r.message, r.success ? 'ok' : 'bad'); hasil(r); return; }
+      const ub = e.target.closest('[data-ubah]'); if (ub) { formulir(p_(ub.dataset.ubah)); return; }
+      if (e.target.closest('[data-tambah]')) formulir(null);
+    };
+    el.onchange = async e => {
+      const s = e.target.closest('[data-model]');
+      if (s) {
+        const p = p_(s.dataset.model), v = s.value;
+        if (v === '__lain__') { s.value = p.model; const row = el.querySelector(`[data-lain="${CSS.escape(p.id)}"]`); row.hidden = false; row.querySelector('input').focus(); return; }
+        if (v === p.model) return;
+        const info = cariInfo(p, v);
+        if (kat.kebutuhan === 'gambar' && info && info.gambar == null && !(await o.konfirmasi(`Belum pasti <b>${esc(v)}</b> bisa membaca gambar. Aplikasi ini mengirim foto ke AI. Tetap pakai lalu uji?`, { ok: 'Pakai & uji' }))) { s.value = p.model; return; }
+        gantiModel(p, v); return;
+      }
+      const a = e.target.closest('[data-aktif]');
+      if (a) {
+        const p = p_(a.dataset.aktif);
+        const r = await o.api('ai.simpan', { id: p.id, penyedia: p.penyedia, model: p.model, endpoint: p.endpoint, jenis: p.jenis, batas: p.batas, aktif: a.checked });
+        if (hasil(r)) { p.aktif = a.checked; gambarKartu(p.id); o.saatBerubah(); } else a.checked = !a.checked;
+      }
+    };
+    el.oninput = e => {
+      const c = e.target.closest('[data-cari]'); if (!c) return;
+      CARI[c.dataset.cari] = c.value; clearTimeout(c._t);
+      c._t = setTimeout(() => { const s = el.querySelector(`[data-model="${CSS.escape(c.dataset.cari)}"]`); if (s) s.innerHTML = opsiModel(p_(c.dataset.cari)); }, 150);
+    };
+
+    function formulir(p) {
+      const baru = !p, pilihan = kat.urutan.map(k => [k, kat.preset[k].penyedia]).concat([['lain', 'Lainnya (OpenAI-compatible)']]);
+      p = p || { preset: kat.urutan.find(k => !list.some(x => x.preset === k)) || 'lain', jenis: 'openai', aktif: true };
+      const pre = kat.preset[p.preset] || null;
+      const v = { penyedia: p.penyedia || (pre && pre.penyedia) || '', jenis: p.jenis || (pre && pre.jenis) || 'openai', endpoint: p.endpoint || (pre && pre.endpoint) || '', model: p.model || (pre && pre.model[0].id) || '', batas: p.batas || (pre && pre.batas) || '' };
+      const pan = o.panel({ judul: baru ? 'Tambah penyedia AI' : 'Ubah ' + p.penyedia, isi: `<form class="ais-form ais" data-form>
+        <div class="ais-field"><label class="ais-label">Penyedia</label><select class="ais-select" name="preset" style="font-family:inherit">${pilihan.map(x => `<option value="${x[0]}" ${x[0] === p.preset ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></div>
+        <div class="ais-field"><label class="ais-label">Nama tampilan</label><input class="ais-input" name="penyedia" value="${esc(v.penyedia)}" placeholder="mis. Together AI"></div>
+        <div class="ais-field"><label class="ais-label">Jenis API</label><select class="ais-select" name="jenis" style="font-family:inherit"><option value="openai" ${v.jenis === 'openai' ? 'selected' : ''}>OpenAI-compatible (/chat/completions)</option><option value="gemini" ${v.jenis === 'gemini' ? 'selected' : ''}>Google Gemini (generateContent)</option></select></div>
+        <div class="ais-field"><label class="ais-label">Endpoint dasar</label><input class="ais-input mono" name="endpoint" value="${esc(v.endpoint)}" placeholder="https://api.contoh.com/v1"></div>
+        <div class="ais-field"><label class="ais-label">Model${kat.kebutuhan === 'gambar' ? ' (harus bisa membaca gambar)' : ''}</label><select class="ais-select" name="modelPilih"></select><input class="ais-input mono" name="model" value="${esc(v.model)}" placeholder="ID model" hidden></div>
+        <div class="ais-field"><label class="ais-label">Catatan batas harian</label><input class="ais-input" name="batas" value="${esc(v.batas)}"></div></form>`,
+        kaki: `${baru ? '' : `<button class="ais-btn bahaya" type="button" data-hapus>${o.ikon('hapus')} Hapus</button><span class="ais-grow"></span>`}<button class="ais-btn gelap" type="button" data-simpan>Simpan</button>` });
+      const f = pan.el.querySelector('[data-form]');
+      const isiModel = (k, cur) => {
+        const r = (kat.preset[k] || { model: [] }).model, s = f.modelPilih, ada = r.some(x => x.id === cur);
+        s.innerHTML = (cur && !ada ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '') + r.map(x => opt(x, cur || r[0].id, kat.kebutuhan === 'gambar' && x.gambar === false)).join('') + '<option value="__lain__">✎ Ketik ID model lain…</option>';
+        f.model.hidden = s.value !== '__lain__' && r.length > 0; if (!r.length) { s.hidden = true; f.model.hidden = false; } else s.hidden = false;
+        if (s.value !== '__lain__') f.model.value = s.value;
+      };
+      isiModel(p.preset, v.model);
+      f.preset.onchange = () => {
+        const k = f.preset.value, q = kat.preset[k];
+        if (q) { f.penyedia.value = q.penyedia; f.jenis.value = q.jenis; f.endpoint.value = q.endpoint; f.batas.value = q.batas; isiModel(k, q.model[0].id); }
+        else { f.penyedia.value = ''; f.endpoint.value = ''; f.jenis.value = 'openai'; f.batas.value = ''; isiModel(k, ''); f.model.value = ''; }
+      };
+      f.modelPilih.onchange = () => { const x = f.modelPilih.value; f.model.hidden = x !== '__lain__'; if (x !== '__lain__') f.model.value = x; else { f.model.value = ''; f.model.focus(); } };
+      pan.el.querySelector('[data-simpan]').onclick = async ev => {
+        const d = { id: p.id || '', preset: f.preset.value, penyedia: f.penyedia.value.trim(), jenis: f.jenis.value, endpoint: f.endpoint.value.trim(), model: f.model.value.trim(), batas: f.batas.value.trim(), aktif: p.aktif !== false };
+        const r = await sibuk(ev.currentTarget, () => o.api('ai.simpan', d));
+        if (hasil(r)) { pan.tutup(); if (p.id) delete MODEL[p.id]; o.saatBerubah(); muat(); }
+      };
+      const h = pan.el.querySelector('[data-hapus]');
+      if (h) h.onclick = async () => { if (await o.konfirmasi('Hapus penyedia <b>' + esc(p.penyedia) + '</b> beserta kunci API-nya?', { bahaya: true, ok: 'Hapus' }) && hasil(await o.api('ai.hapus', { id: p.id }))) { pan.tutup(); delete MODEL[p.id]; o.saatBerubah(); muat(); } };
+    }
+    muat();
+    return { muatUlang: muat };
+  }
+
+  global.AiSetup = { pasang, versi: '1.0.0' };
+})(window);
+</script>
 <script>
 const API=window.API_URL;
 const $=s=>document.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
@@ -56,10 +332,10 @@ async function kirim(el,a,p){
   try{set(await api(a,p));page='dash';draw();toast('Berhasil')}catch(e){toast(e.message);b.disabled=false}}
 function draw(){
   $('#who').textContent='— '+D.user.nama;
-  const menu=[['dash','Dashboard'],['absen','Absensi'],['aturan','Peraturan'],['bandara','Penerbangan'],...(D.user.role>=5?[['barang','Input Barang'],['imei','Input IMEI']]:[]),...(D.user.role>=6?[['user','Pengguna'],['unduh','Unduh'],['info','Pengumuman']]:[]),...(D.user.role===7?[['log','Log']]:[]),['out','Keluar']];
+  const menu=[['dash','Dashboard'],['absen','Tugas Lapor'],['jadwal','Jadwal Piket'],['aturan','Peraturan'],['bandara','Penerbangan'],...(D.user.role>=5?[['barang','Input Barang'],['imei','Input IMEI']]:[]),...(D.user.role>=6?[['user','Pengguna'],['unduh','Unduh'],['info','Pengumuman']]:[]),...(D.user.role===7?[['log','Log'],['ai','Penyedia AI']]:[]),['out','Keluar']];
   $('#nav').innerHTML=menu.map(([k,v])=>`<button class="${k===page?'':'s'}" data-p="${k}">${v}</button>`).join('');
   $$('[data-p]').forEach(b=>b.onclick=()=>{if(b.dataset.p==='out')return keluar();page=b.dataset.p;draw()});
-  page==='dash'?dash():page==='user'?pengguna():page==='unduh'?halUnduh():page==='info'?halInfo():page==='aturan'?halAturan():page==='absen'?halAbsen():page==='bandara'?halBandara():page==='log'?halLog():form(page)}
+  page==='dash'?dash():page==='user'?pengguna():page==='unduh'?halUnduh():page==='info'?halInfo():page==='aturan'?halAturan():page==='absen'?halAbsen():page==='jadwal'?halJadwal():page==='bandara'?halBandara():page==='log'?halLog():page==='ai'?halAi():form(page)}
 const periode=()=>D.laporan.filter(x=>(!dari||x.TGL_LAPORAN>=dari)&&(!sampai||x.TGL_LAPORAN<=sampai)&&(!shift||x.SHIFT===shift));
 function dash(){
   const L=periode(),sum=(k,a=L)=>a.reduce((t,x)=>t+Number(x[k]||0),0);
@@ -101,7 +377,7 @@ function form(j,r){
   $('#m').innerHTML=`<form class="c"><h3>${r?'Edit ':''}Laporan ${im?'IMEI':'Barang Penumpang'}</h3><select name="shift" required><option value="">Pilih shift</option><option value="Shift I">Shift I (07.30–17.00)</option><option value="Shift II">Shift II (17.00–07.30)</option></select>
   ${im?`<div id="A">${arr('DATA_PENUMPANG',pax)}</div><button type="button" data-add="A">+ Penumpang</button><div class="g">${inp('pdri','Jumlah PDRI','number')}${inp('bm','Jumlah BM','number')}</div>`
   :`<div class="g">${inp('pesawat','Jumlah pesawat','number')}${inp('crew','Jumlah crew','number')}${inp('jml','Jumlah penumpang','number')}</div><div id="R">${arr('RINCIAN_PEMBAYARAN',item)}</div><button type="button" data-add="R">+ Barang</button><div id="B">${arr('PENUMPANG_BAYAR',bayar)}</div><button type="button" data-add="B">+ Penumpang bayar</button>`}
-  <h3 id="tot">Total: Rp 0</h3><textarea name="catatan" placeholder="Catatan"></textarea><label>Dokumen PDF/JPG (maks. 5 berkas)<input type="file" name="berkas" multiple accept=".pdf,.jpg,.jpeg"></label><button>Simpan</button></form>`;
+  ${im?'':'<label><input type="checkbox" name="nihil" style="width:auto;min-height:0"> Nihil (tidak ada pesawat Private Jet pada shift ini)</label>'}<h3 id="tot">Total: Rp 0</h3><textarea name="catatan" placeholder="Catatan"></textarea><label>Dokumen PDF/JPG (maks. 5 berkas)<input type="file" name="berkas" multiple accept=".pdf,.jpg,.jpeg"></label><button>Simpan</button></form>`;
   const f=$('form'),v=(e,n)=>e.querySelector(`[name=${n}]`).value,all=(e,n)=>$$(`[name=${n}]`,e).map(i=>i.value);
   if(r)Object.entries({shift:'SHIFT',catatan:'CATATAN',...(im?{pdri:'JML_PDRI',bm:'JML_BM'}:{pesawat:'JML_PESAWAT',crew:'JML_CREW',jml:'JML_PENUMPANG'})}).forEach(([n,k])=>f.querySelector(`[name=${n}]`).value=r[k]);
   f.oninput=()=>$('#tot').textContent='Total: '+rp($$('[name=bm],[name=pdri]',f).reduce((a,i)=>a+Number(i.value),0));
@@ -109,7 +385,8 @@ function form(j,r){
     if(x!==undefined){e.target.parentElement.remove();f.oninput()}
     if(add)$('#'+add).insertAdjacentHTML('beforeend',{A:pax,R:item,B:bayar}[add]());
     if(more)e.target.previousElementSibling.insertAdjacentHTML('beforeend',inp(more,more==='paspor'?'Nomor paspor':'Merek/tipe HP'))};
-  f.onsubmit=e=>{e.preventDefault();const p={id:r?.ID_LAPORAN,jenis:j,shift:v(f,'shift'),catatan:v(f,'catatan')};
+  f.addEventListener('change',e=>{if(e.target.name==='nihil')f.classList.toggle('nh',e.target.checked)});
+  f.onsubmit=e=>{e.preventDefault();const p={id:r?.ID_LAPORAN,jenis:j,shift:v(f,'shift'),catatan:v(f,'catatan'),nihil:!im&&f.querySelector('[name=nihil]').checked};
     if(im)Object.assign(p,{pdri:v(f,'pdri'),bm:v(f,'bm'),penumpang:$$('.pax',f).map(x=>({nama:v(x,'nama'),paspor:all(x,'paspor'),handphone:all(x,'handphone')}))});
     else Object.assign(p,{pesawat:v(f,'pesawat'),crew:v(f,'crew'),jml:v(f,'jml'),rincian:$$('.row',f).map(x=>({nama_barang:v(x,'nama_barang'),bm:v(x,'bm'),pdri:v(x,'pdri')})),bayar:$$('.pay',f).map(x=>({nama:v(x,'nama'),identitas:v(x,'identitas')}))});
     simpanLaporan(f,p,String(r?.DOKUMEN_URL||'').split(',').filter(Boolean).length)};
@@ -197,26 +474,108 @@ function tampilBandara(){
   $('#pt').onchange=e=>{pt=e.target.value;muatBandara()};
   const b=$('#pb');if(b)b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yakin? Memakai 1 permintaan';return}
     b.disabled=true;try{PB=await api('penerbanganPerbarui',{tanggal:pt,arah:ar});tampilBandara()}catch(e){toast(e.message);b.disabled=false}}}
-let bl='';
+let bl='';const JR={};
+/*PARSER*/
+const BLN={JANUARI:1,FEBRUARI:2,MARET:3,APRIL:4,MEI:5,JUNI:6,JULI:7,AGUSTUS:8,SEPTEMBER:9,OKTOBER:10,NOVEMBER:11,DESEMBER:12};
+const KODE_OK=['I','PJ1','PJ1/I','PJ2','*','TPS','TPS/PJ1','CT','DK','WFH','LP'];
+function parsePiket(items){
+  const it=items.map(o=>({s:String(o.str).trim(),x:o.transform[4],w:o.width||0,y:o.transform[5]})).filter(o=>o.s),cx=o=>o.x+o.w/2;
+  const m=it.map(o=>o.s).join(' ').match(/PERIODE\s+([A-Za-z]+)\s+(\d{4})/i);
+  if(!m||!BLN[m[1].toUpperCase()])throw Error('Periode tidak ditemukan di PDF.');
+  const periode=m[2]+'-'+String(BLN[m[1].toUpperCase()]).padStart(2,'0'),kl=[];
+  it.slice().sort((a,b)=>b.y-a.y).forEach(o=>{const k=kl[kl.length-1];k&&Math.abs(k.y-o.y)<=3?k.i.push(o):kl.push({y:o.y,i:[o]})});
+  const angka=k=>k.i.filter(o=>/^\d{1,2}$/.test(o.s)&&+o.s>=1&&+o.s<=31),tgl=kl.reduce((a,k)=>angka(k).length>angka(a).length?k:a,kl[0]);
+  const c={};angka(tgl).forEach(o=>c[+o.s]=cx(o));const n=Math.max(...Object.keys(c).map(Number));
+  if(Object.keys(c).length<28)throw Error('Baris tanggal 1–31 tidak ditemukan di PDF.');
+  const w=(c[n]-c[1])/(n-1),batas=c[1]-w*.6,baris=[],peringatan=[];
+  kl.forEach(k=>{
+    const kiri=k.i.filter(o=>cx(o)<batas).sort((a,b)=>a.x-b.x).map(o=>o.s).join(' ').match(/^(PBC\s*\d+|Staff\s*\d+(?:\s*\([A-Za-z]+\))?)\s+(.+)$/i);
+    if(!kiri)return;
+    const kode={};
+    k.i.filter(o=>cx(o)>=batas).forEach(o=>{let d=0,j=1e9;for(const g in c){const e=Math.abs(cx(o)-c[g]);if(e<j){j=e;d=+g}}if(j<=w*.6)kode[d]=o.s.toUpperCase()});
+    Object.entries(kode).forEach(([d,s])=>{if(!KODE_OK.includes(s))peringatan.push(`Kode tidak dikenal "${s}" (${kiri[2]}, tanggal ${d})`)});
+    baris.push({role:kiri[1].replace(/\s+/g,' '),nama:kiri[2].trim(),kode})});
+  if(!baris.length)throw Error('Baris petugas tidak ditemukan di PDF.');
+  const hb=new Date(+m[2],+periode.slice(5),0).getDate();
+  if(n!==hb)peringatan.push(`Jumlah tanggal di PDF (${n}) tidak sama dengan jumlah hari bulan ini (${hb})`);
+  return{periode,hari:n,baris,peringatan}}
+/*FIN*/
 const hariId=t=>new Date(t+'T00:00:00Z').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const shiftNo=s=>{s=String(s||'').toUpperCase();return /\b(II|2)\b/.test(s)?2:/\b(I|1)\b/.test(s)?1:0};
+const pad2=n=>String(n).padStart(2,'0');
+const geser=(t,n)=>new Date(new Date(t+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const sekarang=()=>new Date(Date.now()+7*36e5);
+const KET={'I':'Siaga IMEI','PJ1':'Private Jet Shift 1','PJ1/I':'Private Jet Shift 1 + IMEI','PJ2':'Private Jet Shift 2','*':'Siaga Kantor','TPS':'Siaga TPS','TPS/PJ1':'Siaga TPS/PJ','CT':'Libur/Cuti','DK':'Diklat','WFH':'WFH','LP':'Libur Pengganti'};
+const WAJ={'PJ1':1,'PJ1/I':1,'TPS/PJ1':1,'PJ2':2};
+const nn=s=>String(s||'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
+const cocok=(a,b)=>{a=nn(a);b=nn(b);return !!a&&!!b&&(a===b||((a.startsWith(b+' ')||b.startsWith(a+' '))&&Math.min(a.split(' ').length,b.split(' ').length)>=2))};
+const muatJadwal=per=>api('jadwal',{periode:per}).then(d=>JR[per]=d);
+const akhirBulan=per=>new Date(Date.UTC(+per.slice(0,4),+per.slice(5),0)).getUTCDate();
+const tglPiket=(x,s)=>{if(s!==2||x.SUMBER==='MIGRASI')return x.TGL_LAPORAN;const w=new Date(new Date(x.CREATED_AT).getTime()+7*36e5);return isNaN(w)?x.TGL_LAPORAN:w.getUTCHours()*60+w.getUTCMinutes()<450?geser(x.TGL_LAPORAN,-1):x.TGL_LAPORAN};
+const warna=k=>/^PJ/.test(k)||k==='TPS/PJ1'?'#DBEAFE':k==='I'?'#FEF3C7':/^(CT|LP|DK)$/.test(k)?'#FEE2E2':k==='WFH'?'#DCFCE7':k?'#F1F5F9':'';
+function tabelJadwal(J,n){
+  const L=Array.from({length:n},(_,i)=>i+1);
+  return `<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;position:sticky;left:0;background:#fff">Petugas</th>${L.map(d=>`<th>${d}</th>`).join('')}</tr>${J.baris.map(b=>`<tr><td style="white-space:nowrap;position:sticky;left:0;background:#fff;padding:2px 6px"><b>${esc(b.role)}</b> ${esc(b.nama)}</td>${L.map(d=>{const k=b.kode[d]||'';return `<td title="${esc(KET[k]||'')}" style="text-align:center;padding:2px 4px;border:1px solid #E2E8F0;background:${warna(k)}">${esc(k)}</td>`}).join('')}</tr>`).join('')}</table></div>`}
+const pilihBulan=()=>`<label>Bulan<input type="month" id="bl" value="${bl}"></label>`;
 function halAbsen(){
-  const hari=new Date(Date.now()+7*36e5).toISOString().slice(0,10),pad=n=>String(n).padStart(2,'0');
-  if(!/^\d{4}-\d\d$/.test(bl))bl=hari.slice(0,7);
-  const [Y,M]=bl.split('-').map(Number),akhir=new Date(Date.UTC(Y,M,0)).getUTCDate(),p={};let tak=0;
-  D.laporan.filter(x=>x.jenis==='barang'&&String(x.TGL_LAPORAN).startsWith(bl)).forEach(x=>{const s=shiftNo(x.SHIFT);if(!s){tak++;return}((p[x.TGL_LAPORAN]=p[x.TGL_LAPORAN]||{1:{},2:{}})[s][x.NAMA_PEGAWAI||'(tanpa nama)']=1)});
-  const r=[];for(let d=akhir;d>=1;d--){const t=`${bl}-${pad(d)}`;if(t<=hari)r.push({t,1:Object.keys((p[t]||{})[1]||{}),2:Object.keys((p[t]||{})[2]||{})})}
-  const lalu=r.filter(x=>x.t<hari),kosong=lalu.filter(x=>!x[1].length||!x[2].length),rec={};
-  r.forEach(x=>[1,2].forEach(s=>x[s].forEach(n=>rec[n]=(rec[n]||0)+1)));
-  const sk=lalu.reduce((a,x)=>a+(x[1].length?0:1)+(x[2].length?0:1),0),hs=lalu.filter(x=>!x[1].length&&!x[2].length).length;
-  const sel=(x,s)=>x[s].length?esc(x[s].join(', ')):x.t<hari?'<span class="kos">Kosong</span>':'<small>Belum ada laporan</small>';
-  $('#m').innerHTML=`<label>Bulan<input type="month" id="bl" value="${bl}"></label>
-  <div class="g">${[['Hari dihitung',lalu.length],['Shift kosong',sk],['Hari tanpa petugas sama sekali',hs]].map(([a,b])=>`<div class="c">${a}<h2>${b}</h2></div>`).join('')}</div>
-  <div class="c"><b>Tanggal tanpa petugas piket</b>${kosong.map(x=>`<div class="ab"><b>${hariId(x.t)}</b><span><span class="bd bk">${!x[1].length&&!x[2].length?'Shift I dan II kosong':!x[1].length?'Shift I kosong':'Shift II kosong'}</span></span></div>`).join('')||'<p>Semua shift terisi pada periode ini.</p>'}</div>
-  <div class="c"><b>Rekap petugas (jumlah shift piket)</b><p>${Object.entries(rec).sort((a,b)=>b[1]-a[1]).map(([n,j])=>`${esc(n)}: ${j}`).join(' · ')||'Belum ada laporan.'}</p></div>
-  <div class="c"><b>Jadwal harian</b><div class="ab"><b>Tanggal</b><b>Shift I</b><b>Shift II</b></div>${r.map(x=>`<div class="ab"><span>${hariId(x.t)}</span><span>${sel(x,1)}</span><span>${sel(x,2)}</span></div>`).join('')||'<p>Belum ada hari pada bulan ini.</p>'}</div>
-  <p><small>Petugas dihitung dari laporan Barang yang masuk. Hari ini belum dihitung sebagai kosong.${tak?` ${tak} laporan dengan shift tidak dikenali tidak dihitung.`:''}</small></p>`;
-  $('#bl').onchange=e=>{bl=e.target.value;halAbsen()}}
+  if(!/^\d{4}-\d\d$/.test(bl))bl=sekarang().toISOString().slice(0,7);
+  if(JR[bl])tampilAbsen();else $('#m').innerHTML='Memuat…';
+  muatJadwal(bl).then(()=>{if(page==='absen')tampilAbsen()}).catch(e=>toast(e.message))}
+function tampilAbsen(){
+  const J=JR[bl],now=sekarang(),hari=now.toISOString().slice(0,10),kemarin=geser(hari,-1),pagi=now.getUTCHours()<8,akhir=akhirBulan(bl);let isi;
+  if(!J.baris.length)isi=`<div class="c"><p>Jadwal piket ${esc(bl)} belum diunggah.${D.user.role>=6?' Unggah di menu Jadwal Piket.':''}</p></div>`;
+  else{
+    const lp={},tugas=[],jad={};
+    D.laporan.filter(x=>x.jenis==='barang').forEach(x=>{const s=shiftNo(x.SHIFT);if(s){const k=tglPiket(x,s)+'|'+s;(lp[k]=lp[k]||[]).push(x.NAMA_PEGAWAI)}});
+    J.baris.forEach(b=>{for(let d=1;d<=akhir;d++){const t=`${bl}-${pad2(d)}`,s=WAJ[b.kode[d]];if(!s)continue;jad[t+'|'+s]=1;if(t>=hari||(s===2&&t===kemarin&&pagi))continue;tugas.push({t,s,nama:b.nama,kode:b.kode[d],ada:(lp[t+'|'+s]||[]).some(n=>cocok(n,b.nama))})}});
+    const belum=tugas.filter(x=>!x.ada),tgls=[...new Set(belum.map(x=>x.t))].sort().reverse(),rec={},tanpa=[];
+    tugas.forEach(x=>{const r=rec[x.nama]=rec[x.nama]||{w:0,l:0};r.w++;if(x.ada)r.l++});
+    for(let d=akhir;d>=1;d--){const t=`${bl}-${pad2(d)}`;if(t>=hari)continue;const k=[1,2].filter(s=>!jad[t+'|'+s]);if(k.length)tanpa.push([t,k])}
+    const sh=s=>s===1?'Shift I':'Shift II',bd='<span class="bd bk">';
+    isi=`<div class="g">${[['Tugas lapor',tugas.length],['Sudah lapor',tugas.length-belum.length],['Belum lapor',belum.length]].map(([a,b])=>`<div class="c">${a}<h2>${b}</h2></div>`).join('')}</div>
+    <div class="c"><b>Tanggal belum ada laporan dari petugas piket</b>${tgls.map(t=>`<div class="ab"><b>${hariId(t)}</b><span>${[1,2].map(s=>{const n=belum.filter(x=>x.t===t&&x.s===s);return n.length?`${bd}${sh(s)}</span> ${esc(n.map(x=>x.nama+' ('+x.kode+')').join(', '))}`:''}).filter(Boolean).join('<br>')}</span></div>`).join('')||'<p>Semua tugas lapor sudah terpenuhi.</p>'}</div>
+    <div class="c"><b>Tanggal tanpa petugas terjadwal</b>${tanpa.map(([t,k])=>`<div class="ab"><b>${hariId(t)}</b><span>${k.map(s=>`${bd}${sh(s)} tidak ada petugas</span>`).join(' ')}</span></div>`).join('')||'<p>Setiap shift punya petugas terjadwal.</p>'}</div>
+    <div class="c"><b>Rekap petugas</b><p>${Object.entries(rec).map(([n,r])=>`${esc(n)}: ${r.l}/${r.w} lapor${r.w>r.l?` <span class="kos">(belum ${r.w-r.l})</span>`:''}`).join('<br>')||'Belum ada tugas pada periode ini.'}</p></div>
+    <p><small>Tugas lapor: petugas PJ1, PJ1/I, dan TPS/PJ1 untuk Shift I; PJ2 untuk Shift II. Laporan nihil dihitung sebagai laporan. Hari ini belum dihitung. Laporan Shift II sebelum 07.30 dihitung untuk hari sebelumnya.</small></p>`}
+  $('#m').innerHTML=pilihBulan()+isi;$('#bl').onchange=e=>{if(e.target.value){bl=e.target.value;halAbsen()}}}
+function halJadwal(){
+  if(!/^\d{4}-\d\d$/.test(bl))bl=sekarang().toISOString().slice(0,7);
+  if(JR[bl])tampilJadwal();else $('#m').innerHTML='Memuat…';
+  muatJadwal(bl).then(()=>{if(page==='jadwal'&&!$('#pdf'))tampilJadwal()}).catch(e=>toast(e.message))}
+async function bacaPdf(file){
+  if(!window.pdfjsLib)throw Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  return parsePiket((await(await pdf.getPage(1)).getTextContent()).items)}
+function tampilJadwal(){
+  const J=JR[bl];
+  $('#m').innerHTML=pilihBulan()+`<div class="c"><b>Jadwal piket ${esc(bl)}</b>${J.baris.length?tabelJadwal(J,akhirBulan(bl))+'<p><small>'+Object.entries(KET).map(([k,v])=>`<b>${esc(k)}</b> ${v}`).join(' · ')+'</small></p>':'<p>Belum diunggah.</p>'}</div>`+
+  (D.user.role>=6?`<div class="c"><b>Unggah jadwal piket (PDF)</b><p>Mengunggah periode yang sudah ada menggantikan jadwal lama, dan menu Tugas Lapor langsung mengikuti jadwal baru.</p><input type="file" id="pdf" accept="application/pdf"><div id="pv"></div></div>`:'');
+  $('#bl').onchange=e=>{if(e.target.value){bl=e.target.value;halJadwal()}};
+  const f=$('#pdf');if(f)f.onchange=async()=>{$('#pv').textContent='Membaca PDF…';
+    try{tampilPv(await bacaPdf(f.files[0]),false,f)}catch(e){galatPv(e.message,f)}}}
+const aiTombol=()=>'<p><button id="ai" class="s">Baca dengan AI</button><br><small>Gunakan bila hasil di atas tidak sesuai atau PDF berupa pindaian. Halaman PDF dikirim sebagai gambar ke penyedia AI yang aktif (Gemini, Groq, OpenRouter, atau Mistral) melalui server aplikasi, dan hasilnya tetap perlu Anda periksa.</small></p>';
+async function pdfKeGambar(file){
+  if(!window.pdfjsLib)throw Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const pg=await(await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise).getPage(1),w=pg.getViewport({scale:1}).width,v=pg.getViewport({scale:Math.min(3,2600/w)}),c=document.createElement('canvas');
+  c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:x,viewport:v}).promise;
+  let g=c.toDataURL('image/jpeg',.85).split(',')[1];if(g.length>5e6)g=c.toDataURL('image/jpeg',.6).split(',')[1];return g}
+function pasangAI(f){const b=$('#ai');if(!b)return;b.onclick=async()=>{
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Yakin? Halaman PDF akan dikirim ke penyedia AI';return}
+  b.disabled=true;$('#pv').insertAdjacentHTML('afterbegin','<p>Membaca dengan AI, bisa sampai 1 menit…</p>');
+  try{tampilPv(await api('jadwalAI',{gambar:await pdfKeGambar(f.files[0])}),true,f)}
+  catch(e){toast(e.message);galatPv(e.message,f)}}}
+function halAi(){
+  $('#m').innerHTML='<div id="panelAi">Memuat…</div>';
+  if(!window.AiSetup)return $('#panelAi').textContent='Modul Penyedia AI tidak termuat.';
+  AiSetup.pasang($('#panelAi'),{api:async(a,d)=>{try{return{success:true,data:await api(a,d),message:''}}catch(e){return{success:false,data:null,message:e.message}}},toast:m=>toast(m)})}
+function tampilPv(r,ai,f){
+  $('#pv').innerHTML=`<p><b>Periode ${esc(r.periode)}</b>: ${r.baris.length} petugas, ${r.hari} tanggal${ai?' (dibaca dengan AI'+(r.penyedia?': '+esc(r.penyedia)+' / '+esc(r.model):'')+', periksa tabel dengan teliti)':''}. Periksa tabel sebelum menyimpan.</p>${r.peringatan.map(x=>`<p class="kos">${esc(x)}</p>`).join('')}${tabelJadwal(r,r.hari)}<button id="sj">Simpan jadwal ${esc(r.periode)}${JR[r.periode]&&JR[r.periode].baris.length?' (menggantikan jadwal yang ada)':''}</button>${ai?'':aiTombol()}`;
+  $('#sj').onclick=async e=>{e.target.disabled=true;try{JR[r.periode]=await api('jadwalSimpan',{periode:r.periode,baris:r.baris});bl=r.periode;toast('Jadwal tersimpan');tampilJadwal()}catch(x){toast(x.message);e.target.disabled=false}};
+  pasangAI(f)}
+function galatPv(msg,f){$('#pv').innerHTML=`<p class="kos">${esc(msg)}</p>`+aiTombol();pasangAI(f)}
 const ROLE=['','User Baru','Tamu','Kepala Seksi','Kepala Kantor','Petugas','Staff Impor','Superuser'];
 const opsi=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
 const pilih=(role,status)=>`<select name="role" aria-label="Role">${opsi(ROLE.map((t,k)=>[k,t]).slice(1,D.user.role),role)}</select><select name="status" aria-label="Status">${opsi([['Aktif','Aktif'],['Nonaktif','Nonaktif']],status)}</select>`;
