@@ -508,7 +508,7 @@ const sekarang=()=>new Date(Date.now()+7*36e5);
 const KET={'I':'Siaga IMEI','PJ1':'Private Jet Shift 1','PJ1/I':'Private Jet Shift 1 + IMEI','PJ2':'Private Jet Shift 2','*':'Siaga Kantor','TPS':'Siaga TPS','TPS/PJ1':'Siaga TPS/PJ','CT':'Libur/Cuti','DK':'Diklat','WFH':'WFH','LP':'Libur Pengganti'};
 const WAJ={'PJ1':1,'PJ1/I':1,'TPS/PJ1':1,'PJ2':2};
 const nn=s=>String(s||'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
-const cocok=(a,b)=>{a=nn(a);b=nn(b);return !!a&&!!b&&(a===b||((a.startsWith(b+' ')||b.startsWith(a+' '))&&Math.min(a.split(' ').length,b.split(' ').length)>=2))};
+const cocok=(a,b)=>{a=nn(a).split(' ');b=nn(b).split(' ');const n=Math.min(a.length,b.length);if(n<2)return a.join(' ')===b.join(' ')&&!!a[0];return a.slice(0,n).every((x,i)=>x===b[i]||(i===n-1&&(x.startsWith(b[i])||b[i].startsWith(x))))};
 const muatJadwal=per=>api('jadwal',{periode:per}).then(d=>JR[per]=d);
 const akhirBulan=per=>new Date(Date.UTC(+per.slice(0,4),+per.slice(5),0)).getUTCDate();
 const tglPiket=(x,s)=>{if(s!==2||x.SUMBER==='MIGRASI')return x.TGL_LAPORAN;const w=new Date(new Date(x.CREATED_AT).getTime()+7*36e5);return isNaN(w)?x.TGL_LAPORAN:w.getUTCHours()*60+w.getUTCMinutes()<450?geser(x.TGL_LAPORAN,-1):x.TGL_LAPORAN};
